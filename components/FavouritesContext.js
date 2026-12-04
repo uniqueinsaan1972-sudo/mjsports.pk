@@ -14,7 +14,7 @@ export function FavouritesProvider({ children }) {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) setFavourites(JSON.parse(stored));
     } catch (err) {
-      /* storage unavailable */
+      console.error("Failed to load favourites:", err);
     }
     setLoaded(true);
   }, []);
@@ -24,7 +24,7 @@ export function FavouritesProvider({ children }) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(favourites));
     } catch (err) {
-      /* storage unavailable */
+      console.error("Failed to save favourites:", err);
     }
   }, [favourites, loaded]);
 

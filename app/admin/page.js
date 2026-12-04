@@ -1,4 +1,5 @@
 "use client";
+import "./admin.css";
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -15,6 +16,7 @@ import {
 import { uploadProductImagesToCloudinary } from "@/lib/cloudinaryUpload";
 import { subscribeCategories, addCategory, deleteCategory } from "@/lib/firestoreCategories";
 import CouponManager from "@/components/CouponManager";
+import SettingsManager from "@/components/SettingsManager";
 
 const EMPTY_FORM = { title: "", price: "", discount: "", description: "", category: "Bats", featured: false, variants: [] };
 const MAX_IMAGES = 6;
@@ -206,8 +208,8 @@ export default function AdminPanel() {
 
       // Show success message
       const message = editingId
-        ? `"${form.title}" updated successfully!`
-        : `"${form.title}" added to catalog!`;
+        ? `✅ "${form.title}" updated successfully!`
+        : `✅ "${form.title}" added to catalog!`;
 
       setSuccessMsg(message);
       setSaving(false);
@@ -220,7 +222,8 @@ export default function AdminPanel() {
       }, 3000);
     } catch (err) {
       setSaving(false);
-            alert(
+      console.error("Product save failed:", err);
+      alert(
         "Error saving product: " +
         (err.message || "Something went wrong. Check console for details.")
       );
@@ -329,6 +332,9 @@ export default function AdminPanel() {
           onClick={() => setTab("coupons")}
         >
           Coupons
+        </button>
+        <button className={tab === "settings" ? "active" : ""} onClick={() => setTab("settings")}>
+          Settings
         </button>
       </div>
 
@@ -1006,6 +1012,7 @@ export default function AdminPanel() {
         )}
 
         {tab === "coupons" && <CouponManager />}
+        {tab === "settings" && <SettingsManager />}
       </div>
     </div>
   );

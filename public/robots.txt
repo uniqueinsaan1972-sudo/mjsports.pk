@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin-login
+Disallow: /cart
+
+Sitemap: https://www.mjsports.pk/sitemap.xml

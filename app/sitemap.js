@@ -1,24 +1,17 @@
-import { getAllProducts, getCategories } from "@/lib/serverData";
-import { productPath } from "@/lib/categories";
-import { SITE_URL } from "@/lib/siteConfig";
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { CATEGORIES } from "@/lib/products";
+import { SITE, catSlug } from "@/lib/catalog";
 
 export const revalidate = 3600;
-
 export default async function sitemap() {
-  const [products, categories] = await Promise.all([getAllProducts(), getCategories()]);
   const now = new Date();
-  const fixed = ["", "/shop", "/about", "/contact", "/faq", "/privacy-policy", "/terms-and-conditions"].map((p) => ({
-    url: `${SITE_URL}${p}`,
-    lastModified: now,
-    changeFrequency: p === "" ? "daily" : "monthly",
-    priority: p === "" ? 1 : 0.6,
-  }));
-  const cats = categories.filter((c) => c.count > 0).map((c) => ({ url: `${SITE_URL}/${c.slug}`, lastModified: now, changeFrequency: "weekly", priority: 0.8 }));
-  const prods = products.map((p) => ({
-    url: `${SITE_URL}${productPath(p)}`,
-    lastModified: p.createdMs ? new Date(p.createdMs) : now,
-    changeFrequency: "weekly",
-    priority: 0.7,
-  }));
-  return [...fixed, ...cats, ...prods];
+  const pages = ["", "/shop", "/about", "/faq", "/contact"].map((p) => ({ url: SITE + p, lastModified: now, changeFrequency: p ? "monthly" : "weekly", priority: p ? 0.7 : 1 }));
+  const cats = CATEGORIES.filter((c) => c.visible).map((c) => ({ url: `${SITE}/${c.slug}`, lastModified: now, changeFrequency: "weekly", priority: 0.8 }));
+  let prods = [];
+  try {
+    const snap = await Promise.race([getDocs(collection(db, "products")), new Promise((_, r) => setTimeout(() => r(), 4000))]);
+    prods = snap.docs.map((d) => d.data()).filter((p) => p.slug).map((p) => ({ url: `${SITE}/${catSlug(p.category)}/${p.slug}`, lastModified: now, changeFrequency: "weekly", priority: 0.6 }));
+  } catch {}
+  return [...pages, ...cats, ...prods];
 }

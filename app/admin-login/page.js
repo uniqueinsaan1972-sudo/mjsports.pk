@@ -1,13 +1,13 @@
 "use client";
 
+import "../admin/admin.css";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthContext";
-import { ADMIN_UID } from "@/lib/adminConfig";
 import BrandMark from "@/components/BrandMark";
 
 export default function AdminLoginPage() {
-  const { login, logout } = useAuth();
+  const { login } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,13 +19,7 @@ export default function AdminLoginPage() {
     setError("");
     setLoading(true);
     try {
-      const cred = await login(email, password);
-      // UI gate only. Real enforcement is in firestore.rules (admin UID check).
-      if (!ADMIN_UID || cred.user.uid !== ADMIN_UID) {
-        await logout();
-        setError("This account does not have admin access.");
-        return;
-      }
+      await login(email, password);
       router.push("/admin");
     } catch (err) {
       setError("Invalid email or password");
@@ -45,11 +39,11 @@ export default function AdminLoginPage() {
         <form className="auth-form" onSubmit={handleLogin}>
           <label>
             Email
-            <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@mjsports.pk" />
+            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@mjsports.pk" />
           </label>
           <label>
             Password
-            <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter password" />
+            <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter password" />
           </label>
           {error && <p style={{ color: "#e57373", fontSize: 13, marginBottom: 16 }}>{error}</p>}
           <button type="submit" className="btn-primary auth-submit" disabled={loading}>

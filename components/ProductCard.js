@@ -1,45 +1,46 @@
 "use client";
-
 import Link from "next/link";
-import { useCart } from "@/components/CartContext";
+import Icon from "@/components/Icons";
 import { useFavourites } from "@/components/FavouritesContext";
-import { HeartIcon } from "@/components/Icons";
-import { img } from "@/lib/images";
-import { productPath } from "@/lib/categories";
+import { useCatalog } from "@/components/CatalogContext";
+import { useCart } from "@/components/CartContext";
+import { useQuick } from "@/components/QuickView";
+import { fmt, img, images, productHref, discountPct } from "@/lib/catalog";
 
-export default function ProductCard({ product, categoryLabel, priority = false }) {
-  const { addItem } = useCart();
+export default function ProductCard({ product, priority = false }) {
   const { isFavourite, toggleFavourite } = useFavourites();
-  const href = productPath(product);
-  const hasVariants = Array.isArray(product.variants) && product.variants.length > 0;
+  const { categories } = useCatalog();
+  const { addItem } = useCart();
+  const quick = useQuick();
+  const imgs = images(product);
+  const off = discountPct(product);
   const fav = isFavourite(product.id);
-
+  const needsChoice = (product.variants?.length || 0) > 0 || (product.specs?.weights?.length || 0) > 0;
+  const out = product.inStock === false;
   return (
-    <article className="pcard">
-      <div className="pcard-img">
-        {product.badge && <span className="tag tag--sale">{product.badge}</span>}
-        <button type="button" className="icon-btn fav-btn" aria-pressed={fav} aria-label={fav ? `Remove ${product.name} from favourites` : `Save ${product.name} to favourites`} onClick={() => toggleFavourite(product.id)}>
-          <HeartIcon size={20} />
-        </button>
-        {product.thumbnail ? (
-          <img src={img(product.thumbnail, 600)} alt={product.name} width="600" height="600" loading={priority ? "eager" : "lazy"} decoding="async" />
-        ) : null}
+    <article className="card pc">
+      <div className="card-img">
+        <Link href={productHref(product, categories)} aria-label={product.name} className="pc-link">
+          {imgs[0] ? <img src={img(imgs[0], 600)} alt={product.name} loading={priority ? "eager" : "lazy"} width="600" height="660" decoding="async" /> : <div className="card-ph">MJ</div>}
+          {imgs[1] && <img className="alt" src={img(imgs[1], 600)} alt="" loading="lazy" width="600" height="660" />}
+        </Link>
+        {off > 0 && <span className="tag sale">−{off}%</span>}
+        <button className={`wish ${fav ? "on" : ""}`} onClick={() => toggleFavourite(product.id)} aria-pressed={fav} aria-label={fav ? "Remove from wishlist" : "Add to wishlist"}><Icon n="heart" /></button>
       </div>
-      <div className="pcard-body">
-        <span className="pcard-cat">{categoryLabel || product.category}</span>
-        <h3 className="pcard-title"><Link href={href}>{product.name}</Link></h3>
-        <div className="price">
-          <strong>Rs {Number(product.price).toLocaleString()}</strong>
-          {product.old ? <del>Rs {Number(product.old).toLocaleString()}</del> : null}
-        </div>
-        <div className="pcard-actions">
-          {hasVariants ? (
-            <Link href={href} className="btn btn-secondary">Choose options</Link>
-          ) : (
-            <button type="button" className="btn btn-primary" onClick={() => addItem(product, 1, {})}>Add to cart</button>
-          )}
-        </div>
+      <div className="card-info">
+        <Link href={productHref(product, categories)}><h4>{product.name}</h4></Link>
+        <div className="price"><b>{fmt(product.price)}</b>{product.old > product.price && <s>{fmt(product.old)}</s>}</div>
+        <button className="pc-add" disabled={out} onClick={() => (needsChoice ? quick(product) : addItem(product, 1, {}))}>
+          {out ? "Sold out" : needsChoice ? "Choose options" : "Add to Cart"} <Icon n="bag" width="16" height="16" />
+        </button>
+        <span className={`pc-stock ${out ? "out" : ""}`}>{out ? "Sold out" : "Available to order"}</span>
       </div>
     </article>
   );
+}
+
+export function CardSkeletons({ n = 4 }) {
+  return Array.from({ length: n }).map((_, i) => (
+    <div key={i}><div className="skel" style={{ aspectRatio: "1/1.1", borderRadius: 16 }} /><div className="skel" style={{ height: 14, margin: "14px 0 8px", width: "70%" }} /><div className="skel" style={{ height: 16, width: "40%" }} /></div>
+  ));
 }
